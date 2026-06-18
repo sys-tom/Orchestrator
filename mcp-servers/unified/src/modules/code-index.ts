@@ -703,12 +703,55 @@ export class CodeIndexer {
 
   // ── Public query methods ────────────────────────────────────────────────
 
+  /**
+   * Lazy freshness check: if file on disk is newer than indexed version,
+   * re-parse it before returning. Handles external edits without file watchers.
+   */
+  private ensureFresh(rel: string): FileIndex | null {
+    const fi = this.index.files[rel];
+    if (!fi) return null;
+
+    const abs = path.join(this.projectRoot, rel);
+    if (!fs.existsSync(abs)) {
+      // File deleted — remove from index
+      delete this.index.files[rel];
+      this.rebuildSymbols();
+      this.persist();
+      log.debug("auto-removed stale index", { path: rel });
+      return null;
+    }
+
+    try {
+      const stat = fs.statSync(abs);
+      const diskMtime = stat.mtimeMs;
+      const indexedAt  = new Date(fi.last_modified).getTime();
+      if (diskMtime > indexedAt) {
+        log.debug("stale index detected, re-indexing", { path: rel });
+        return this.indexFile(abs);
+      }
+    } catch {
+      // stat failed — leave index as-is
+    }
+    return fi;
+  }
+
   queryIndex(query: string, limit = 10): Array<{
     path: string; language: string; module_role: string; line_count: number; score: number;
   }> {
     const hardLimit = Math.min(limit, CodeIndexer.LIMITS.query_results);
     const q = query.toLowerCase();
-    return Object.values(this.index.files)
+
+    // Refresh stale entries encountered during query
+    const validFiles = Object.values(this.index.files).filter(f => {
+      const abs = path.join(this.projectRoot, f.path);
+      if (!fs.existsSync(abs)) {
+        delete this.index.files[f.path];
+        return false;
+      }
+      return true;
+    });
+
+    return validFiles
       .map(f => {
         let score = 0;
         if (f.path.toLowerCase().includes(q))                           score += 10;
@@ -758,7 +801,7 @@ export class CodeIndexer {
     fields: Array<"exports" | "imports" | "api_endpoints" | "extras" | "history"> = [],
   ): Record<string, unknown> | null {
     const rel = path.isAbsolute(filePath) ? path.relative(this.projectRoot, filePath) : filePath;
-    const fi  = this.index.files[rel];
+    const fi  = this.ensureFresh(rel) ?? this.index.files[rel];
     if (!fi) return null;
 
     const base: Record<string, unknown> = {
@@ -808,7 +851,7 @@ export class CodeIndexer {
     imported_by: string[];
   } | null {
     const rel = path.isAbsolute(filePath) ? path.relative(this.projectRoot, filePath) : filePath;
-    const fi  = this.index.files[rel];
+    const fi  = this.ensureFresh(rel) ?? this.index.files[rel];
     if (!fi) return null;
 
     const imported_by = Object.entries(this.index.files)
