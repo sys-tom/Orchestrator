@@ -1,0 +1,45 @@
+{
+  "name": "lint-on-save",
+  "version": "4.0",
+  "description": "每次保存文件后，自动运行对应语言的 lint 检查（仅显示结果，不阻塞编辑器）",
+  "trigger": {
+    "event": "file_save",
+    "file_patterns": [
+      "**/*.py", "**/*.go", "**/*.java", "**/*.cs",
+      "**/*.cpp", "**/*.h", "**/*.cc", "**/*.hpp",
+      "**/*.vue", "**/*.js", "**/*.ts", "**/*.jsx", "**/*.tsx",
+      "**/*.html", "**/*.htm",
+      "**/*.sh", "**/*.bash",
+      "**/*.yaml", "**/*.yml",
+      "**/*.json", "**/*.toml",
+      "**/Dockerfile", "**/Dockerfile.*",
+      "**/*.tf", "**/*.tfvars",
+      "**/*.sql",
+      "**/*.conf"
+    ],
+    "exclude_patterns": [
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/.git/**",
+      "**/.project-index/**",
+      "**/*.min.js"
+    ]
+  },
+  "action": {
+    "mcp_server": "lint",
+    "tool": "check_file",
+    "args": {
+      "path": "${file.path}",
+      "fix": false
+    }
+  },
+  "display": {
+    "show_violations": true,
+    "show_in_problems_panel": true,
+    "severity_filter": ["error", "warning"]
+  },
+  "on_error": "log_and_continue",
+  "timeout_ms": 15000
+}

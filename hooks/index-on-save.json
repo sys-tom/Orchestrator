@@ -1,0 +1,33 @@
+{
+  "name": "index-on-save",
+  "version": "4.0",
+  "description": "每次保存源代码文件后，自动触发增量索引更新",
+  "trigger": {
+    "event": "file_save",
+    "file_patterns": [
+      "**/*.py", "**/*.go", "**/*.java", "**/*.cs",
+      "**/*.cpp", "**/*.h", "**/*.cc", "**/*.hpp",
+      "**/*.vue", "**/*.js", "**/*.ts", "**/*.jsx", "**/*.tsx",
+      "**/*.html", "**/*.htm",
+      "**/*.sh", "**/*.bash"
+    ],
+    "exclude_patterns": [
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/.git/**",
+      "**/*.min.js",
+      "**/coverage/**"
+    ]
+  },
+  "action": {
+    "mcp_server": "code-index",
+    "tool": "index_file",
+    "args": {
+      "path": "${file.path}"
+    }
+  },
+  "on_error": "log_and_continue",
+  "timeout_ms": 5000
+}

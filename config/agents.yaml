@@ -1,0 +1,78 @@
+# Agent 角色定义 v4
+# 启动方式：所有角色统一使用 skill_bootstrap(role) 一次获取 KERNEL + Role Card + 语言栈
+
+agents:
+  product_manager:
+    name: "PM Agent"
+    role: pm
+    session_template: config/session-templates/pm-session.md
+    startup: "skill_bootstrap('pm')"
+    context_budget_tokens: 8000
+    needs_profiles: false
+    inputs:  [raw_requirement]
+    outputs: [handoff.json]
+    mcp_write: [create_pipeline, create_task, update_task_status]
+
+  developer:
+    name: "Dev Agent"
+    role: dev
+    session_template: config/session-templates/dev-session.md
+    startup: "skill_bootstrap('dev') → skill_get_profile(lang, 'min')"
+    context_budget_tokens: 32000
+    needs_profiles: true
+    profile_tier: min               # 改动>200行 或 lint报错>5条 时升级为 full
+    max_profiles: 2                 # 同时加载的profile上限
+    inputs:  [handoff.json]
+    outputs: [dev-result.json]
+    mcp_write: [index_file, remove_file, lint_check_file, create_task, update_task_status,
+                record_fix_iteration]
+    mcp_read:  [get_meta, query_index, get_context, get_file_summary, search_symbol,
+                lint_get_profile, can_fix, diagnose_failure]
+    constraints:
+      - query_index_before_read
+      - lint_after_every_change
+      - index_after_every_change
+      - max_fix_iterations: 3
+
+  ops:
+    name: "Ops Agent"
+    role: ops
+    session_template: config/session-templates/ops-qa-session.md
+    startup: "skill_bootstrap('ops')"
+    context_budget_tokens: 8000
+    needs_profiles: false
+    inputs:  [dev-result.json]
+    outputs: [deploy-result.json]
+    mcp_write: [build_image, push_image, deploy, rollback, update_task_status]
+    mcp_read:  [health_check, get_pods_status, get_deploy_logs, get_rollout_status,
+                get_pipeline_status]
+    constraints:
+      - no_latest_tag
+      - health_check_after_deploy
+      - rollback_on_unhealthy
+
+  tester:
+    name: "QA Agent"
+    role: qa
+    session_template: config/session-templates/ops-qa-session.md
+    startup: "skill_bootstrap('qa')"
+    context_budget_tokens: 16000
+    needs_profiles: false
+    inputs:  [deploy-result.json, handoff.json[test_scenarios]]
+    outputs: [test-report.json]
+    mcp_write: [run_tests, update_task_status, record_fix_iteration]
+    mcp_read:  [take_screenshot, get_report, get_coverage, list_scenarios,
+                can_fix, diagnose_failure]
+    constraints:
+      - cover_all_scenarios
+      - screenshot_on_failure
+      - max_fix_iterations: 3
+      - block_on_coverage_below: 80
+
+pipeline:
+  handoff_format: json
+  stages:
+    - { name: pm,     agent: product_manager, output: handoff.json }
+    - { name: dev,    agent: developer,       input: handoff.json,       output: dev-result.json,    auto_fix: true }
+    - { name: deploy, agent: ops,             input: dev-result.json,    output: deploy-result.json }
+    - { name: e2e,    agent: tester,          input: deploy-result.json, output: test-report.json,   auto_fix: true }

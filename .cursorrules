@@ -1,0 +1,23 @@
+# Cursor Rules v4 — Token最小化
+
+## 任务启动（按序，每次新会话执行）
+1. skill_bootstrap(role)          → KERNEL + Role Card + 语言栈（一次调用）
+2. skill_get_profile(lang, "min") → 按返回的 profiles_to_load 加载
+3. sync_index()                   → 对比磁盘和索引，自动补全漂移（autoApprove）
+4. query_index("任务关键词")      → 找相关文件，不读原文
+
+## 编码时
+get_context(path)  → 写代码前了解目标文件（exports + imported_by）
+
+## 改动后必须执行（每个文件）
+lint_check_file(path, fix=true) → index_file(path)
+
+## 禁止
+❌ 跳过 sync_index 直接 query（索引可能漂移）
+❌ 读文件前跳过 query_index
+❌ glob 扫描 / 整目录 read_file
+❌ lint 失败询问用户（自动修复，max 3次）
+❌ 同会话重复加载已有 skill
+
+## 环境变量（首次配置）
+ORCHESTRATOR_ROOT = 本框架目录的绝对路径

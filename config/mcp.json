@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "orchestrator": {
+      "command": "node",
+      "args": ["${env:ORCHESTRATOR_ROOT}/mcp-servers/unified/dist/index.js"],
+      "env": {
+        "PROJECT_ROOT":            "${workspaceFolder}",
+        "INDEX_DIR":               "${workspaceFolder}/.project-index",
+        "SKILL_ROOT":              "${env:ORCHESTRATOR_ROOT}/skills",
+        "REPORT_DIR":              "${workspaceFolder}/.test-reports",
+        "TEST_BASE_URL":           "${env:TEST_BASE_URL}",
+        "PLAYWRIGHT_BROWSERS_PATH":"${env:ORCHESTRATOR_ROOT}/browsers",
+        "KUBECONFIG":              "${env:KUBECONFIG}",
+        "DOCKER_REGISTRY":         "${env:DOCKER_REGISTRY}",
+        "HELM_CHARTS_DIR":         "${workspaceFolder}/helm",
+        "MAX_FIX_ITERATIONS":      "3"
+      },
+      "autoApprove": [
+        "skill_get_kernel", "skill_get_role", "skill_get_profile",
+        "skill_list", "skill_recommend",
+        "detect_stacks", "get_meta", "get_full_meta",
+        "sync_index",
+        "query_index", "get_context", "get_file_summary",
+        "search_symbol", "list_exports", "find_usages",
+        "lint_get_profile", "lint_list_supported",
+        "health_check", "get_pods_status", "get_deploy_logs", "get_rollout_status",
+        "get_report", "get_coverage", "list_scenarios",
+        "get_task_status", "get_pipeline_status", "get_fix_history",
+        "list_pipelines", "can_fix", "diagnose_failure"
+      ]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+# ── Node.js ──────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Build outputs
+mcp-servers/*/dist/
+mcp-servers/*/.tsbuildinfo
+
+# ── MCP / Playwright ─────────────────────────────────────
+browsers/
+.test-reports/
+*.webm
+*.png
+playwright-report/
+
+# ── Project Index (auto-generated) ───────────────────────
+.project-index/
+!.project-index/meta.json
+
+# ── Environment & Secrets ─────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+kubeconfig
+*.tfvars
+!*.tfvars.example
+
+# ── OS & Editor ───────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json
+*.suo
+*.user
+
+# ── Logs ─────────────────────────────────────────────────
+logs/
+*.log

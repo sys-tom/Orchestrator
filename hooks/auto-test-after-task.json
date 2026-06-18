@@ -1,0 +1,52 @@
+{
+  "name": "auto-test-after-task",
+  "version": "4.0",
+  "description": "开发 Agent 完成代码任务且 lint 通过后，自动触发 E2E 测试流水线",
+  "trigger": {
+    "event": "task_status_changed",
+    "conditions": {
+      "task_agent": "dev",
+      "new_status": "passed",
+      "previous_stage": "lint"
+    }
+  },
+  "action": {
+    "sequence": [
+      {
+        "step": 1,
+        "description": "触发运维 Agent 部署到 staging 环境",
+        "mcp_server": "orchestrator",
+        "tool": "update_task_status",
+        "args": {
+          "pipeline_id": "${event.pipeline_id}",
+          "task_id": "${event.task_id}",
+          "status": "running"
+        }
+      },
+      {
+        "step": 2,
+        "description": "通知 ops Agent 执行 staging 部署",
+        "mcp_server": "deploy",
+        "tool": "health_check",
+        "args": {
+          "config": "${pipeline.deploy_config}"
+        }
+      },
+      {
+        "step": 3,
+        "description": "部署健康后触发 E2E 测试",
+        "mcp_server": "e2e-testing",
+        "tool": "run_tests",
+        "args": {
+          "base_url": "${env.STAGING_URL}",
+          "scenarios": "${pipeline.test_scenarios}"
+        }
+      }
+    ]
+  },
+  "on_error": "notify_and_halt",
+  "timeout_ms": 600000,
+  "retry": {
+    "max_attempts": 1
+  }
+}

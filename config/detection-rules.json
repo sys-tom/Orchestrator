@@ -1,0 +1,25 @@
+{
+  "version": "4.0",
+  "detection_rules": [
+    { "stack": "python",     "profile": "backend-python",      "markers": ["requirements.txt", "pyproject.toml", "setup.py", "Pipfile"], "extensions": [".py"] },
+    { "stack": "go",         "profile": "backend-go",          "markers": ["go.mod", "go.sum"],                                          "extensions": [".go"] },
+    { "stack": "java",       "profile": "backend-java",        "markers": ["pom.xml", "build.gradle", "build.gradle.kts"],               "extensions": [".java"] },
+    { "stack": "csharp",     "profile": "backend-csharp",      "markers": ["*.csproj", "*.sln"],                                         "extensions": [".cs"] },
+    { "stack": "cpp",        "profile": "backend-cpp",         "markers": ["CMakeLists.txt", "Makefile"],                                "extensions": [".cpp", ".h", ".cc", ".cxx", ".hpp"] },
+    { "stack": "vue",        "profile": "frontend-vue",        "markers": [],                                                            "extensions": [".vue"],    "package_dep": ["vue"] },
+    { "stack": "react",      "profile": "frontend-javascript", "markers": [],                                                            "extensions": [],          "package_dep": ["react"] },
+    { "stack": "javascript", "profile": "frontend-javascript", "markers": ["package.json"],                                             "extensions": [".js", ".ts", ".mjs", ".cjs", ".tsx", ".jsx"] },
+    { "stack": "html",       "profile": "frontend-html",       "markers": [],                                                            "extensions": [".html", ".htm"] },
+    { "stack": "bash",       "profile": "scripting-bash",      "markers": [],                                                            "extensions": [".sh", ".bash"] },
+    { "stack": "dockerfile", "profile": "config-dockerfile",   "markers": ["Dockerfile"],                                               "extensions": [],          "filename_patterns": ["Dockerfile", "Dockerfile.*"] },
+    { "stack": "kubernetes", "profile": "config-yaml",         "markers": [],                                                            "extensions": [".yaml", ".yml"], "content_match": "apiVersion:" },
+    { "stack": "yaml",       "profile": "config-yaml",         "markers": [],                                                            "extensions": [".yaml", ".yml"] },
+    { "stack": "json",       "profile": "config-json",         "markers": [],                                                            "extensions": [".json"] },
+    { "stack": "toml",       "profile": "config-toml",         "markers": [],                                                            "extensions": [".toml"] },
+    { "stack": "terraform",  "profile": "infra-terraform",     "markers": [],                                                            "extensions": [".tf", ".tfvars"] },
+    { "stack": "helm",       "profile": "infra-helm",          "markers": ["Chart.yaml"],                                               "extensions": [],          "dir_match": "templates/" },
+    { "stack": "sql",        "profile": "data-sql",            "markers": [],                                                            "extensions": [".sql"] },
+    { "stack": "nginx",      "profile": "config-nginx",        "markers": ["nginx.conf"],                                               "extensions": [".conf"],   "content_match": "server {" }
+  ],
+  "priority_order": ["kubernetes", "helm", "vue", "react", "dockerfile", "nginx", "terraform", "helm", "java", "csharp", "cpp", "go", "python", "javascript", "html", "bash", "sql", "toml", "json", "yaml"]
+}

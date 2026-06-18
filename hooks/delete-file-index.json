@@ -1,0 +1,38 @@
+{
+  "name": "delete-file-index",
+  "version": "4.0",
+  "description": "删除源代码文件时，自动从代码索引中移除，保持索引与磁盘状态一致",
+  "trigger": {
+    "event": "file_deleted",
+    "file_patterns": [
+      "**/*.py", "**/*.go", "**/*.java", "**/*.cs",
+      "**/*.cpp", "**/*.h", "**/*.cc", "**/*.hpp",
+      "**/*.vue", "**/*.js", "**/*.ts", "**/*.jsx", "**/*.tsx",
+      "**/*.html", "**/*.htm",
+      "**/*.sh", "**/*.bash",
+      "**/*.yaml", "**/*.yml",
+      "**/*.json", "**/*.toml",
+      "**/Dockerfile", "**/Dockerfile.*",
+      "**/*.tf", "**/*.tfvars",
+      "**/*.sql",
+      "**/*.conf"
+    ],
+    "exclude_patterns": [
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/.git/**",
+      "**/.project-index/**"
+    ]
+  },
+  "action": {
+    "mcp_server": "code-index",
+    "tool": "remove_file",
+    "args": {
+      "path": "${file.path}"
+    }
+  },
+  "on_error": "log_and_continue",
+  "timeout_ms": 5000
+}

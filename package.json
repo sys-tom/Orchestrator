@@ -1,0 +1,14 @@
+{
+  "name": "@orchestrator/root",
+  "version": "4.1.0",
+  "description": "AI Agent Multi-Role Collaboration Framework v4",
+  "private": true,
+  "workspaces": ["mcp-servers/unified"],
+  "scripts": {
+    "build":            "npm run build --workspace=mcp-servers/unified",
+    "dev":              "npm run dev   --workspace=mcp-servers/unified",
+    "clean":            "npm run clean --workspace=mcp-servers/unified",
+    "install:browsers": "npm run install:browsers --workspace=mcp-servers/unified"
+  },
+  "engines": { "node": ">=20.0.0", "npm": ">=10.0.0" }
+}

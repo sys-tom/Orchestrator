@@ -1,0 +1,56 @@
+{
+  "name": "new-file-index",
+  "version": "4.0",
+  "description": "新建源代码文件时，自动注册到代码索引并检测其所属技术栈",
+  "trigger": {
+    "event": "file_created",
+    "file_patterns": [
+      "**/*.py", "**/*.go", "**/*.java", "**/*.cs",
+      "**/*.cpp", "**/*.h", "**/*.cc", "**/*.hpp",
+      "**/*.vue", "**/*.js", "**/*.ts", "**/*.jsx", "**/*.tsx",
+      "**/*.html", "**/*.htm",
+      "**/*.sh", "**/*.bash",
+      "**/*.yaml", "**/*.yml",
+      "**/*.json", "**/*.toml",
+      "**/Dockerfile", "**/Dockerfile.*",
+      "**/*.tf", "**/*.tfvars",
+      "**/*.sql",
+      "**/*.conf"
+    ],
+    "exclude_patterns": [
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/.git/**",
+      "**/.project-index/**"
+    ]
+  },
+  "action": {
+    "sequence": [
+      {
+        "step": 1,
+        "description": "将新文件加入索引",
+        "mcp_server": "code-index",
+        "tool": "index_file",
+        "args": {
+          "path": "${file.path}"
+        }
+      },
+      {
+        "step": 2,
+        "description": "检查是否引入了新技术栈（如新建了 go.mod）",
+        "mcp_server": "code-index",
+        "tool": "detect_stacks",
+        "args": {
+          "root_dir": "${workspace.root}"
+        },
+        "condition": {
+          "file_matches": ["go.mod", "requirements.txt", "pyproject.toml", "pom.xml", "build.gradle", "Chart.yaml", "*.csproj"]
+        }
+      }
+    ]
+  },
+  "on_error": "log_and_continue",
+  "timeout_ms": 8000
+}
