@@ -10,6 +10,15 @@ import { Logger } from "../utils/logger.js";
 
 const log = new Logger("e2e");
 
+// Extract first meaningful line from error message, skip stack trace noise
+function extractFirstLine(msg: string | undefined, maxLen: number): string | undefined {
+  if (!msg) return undefined;
+  // Skip "Error:" prefix variations, get the actual message
+  const lines = msg.split("\n").filter(l => l.trim() && !l.trim().startsWith("at "));
+  const first = lines[0]?.replace(/^(Error|AssertionError|TimeoutError):\s*/i, "") ?? msg;
+  return first.length > maxLen ? first.slice(0, maxLen) + "..." : first;
+}
+
 // ─────────────────────────────── Types ────────────────────────────────────
 
 export type StepAction =
@@ -118,18 +127,19 @@ function generatePlaywrightConfig(reportDir: string, baseUrl: string): string {
 const { defineConfig, devices } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: './e2e-tests',
-  fullyParallel: false,
+  fullyParallel: true,
   retries: 1,
-  workers: 1,
+  workers: 2,
+  timeout: 30000,
   reporter: [
-    ['html', { outputFolder: ${JSON.stringify(path.join(reportDir, "html"))}, open: 'never' }],
     ['json', { outputFile: ${JSON.stringify(path.join(reportDir, "results.json"))} }],
   ],
   use: {
     baseURL: ${JSON.stringify(baseUrl)},
     headless: true,
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    trace: 'off',
+    actionTimeout: 10000,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });
@@ -277,25 +287,49 @@ export async function runTests(
     scenario_id:     r.scenario_id,
     scenario_name:   r.scenario_name,
     status:          r.status,
-    error_message:   r.error_message?.slice(0, 300),
+    error_message:   extractFirstLine(r.error_message, 200),
     screenshot_path: r.screenshot_path,
     steps_failed:    r.steps_failed,
   }));
 
-  const slimReport = {
-    run_id:          runId,
-    coverage_score:  fullReport.coverage_score,
-    total_scenarios: scenarios.length,
+  // Slim response: only actionable info for Agent, full details on disk.
+  // - Failed scenarios inline (most actionable for fix iterations)
+  // - Passed scenarios: names only (confirmation, not detail)
+  // - error_message: first meaningful line only (skip stack trace noise)
+  const slimReport: TestReport = {
+    run_id:           runId,
+    base_url:         baseUrl,
+    started_at:       startedAt,
+    finished_at:      fullReport.finished_at,
+    duration_ms:      fullReport.duration_ms,
+    total_scenarios:  scenarios.length,
     passed,
     failed,
     skipped,
-    pages_tested:    [...pages],
-    // Only failed details inline — passed list is just a count
-    failed_details:  shownFailed,
-    passed_scenarios:passedResults.map(r => r.scenario_name),
-    ...(failedResults.length > MAX_INLINE_RESULTS
-      ? { truncated: `+${failedResults.length - MAX_INLINE_RESULTS} more failures — see ${jsonPath}` }
-      : {}),
+    coverage_score:   fullReport.coverage_score,
+    results:          [
+      // Failed scenarios with details (actionable)
+      ...shownFailed.map(f => ({
+        scenario_id:     f.scenario_id,
+        scenario_name:   f.scenario_name,
+        status:          f.status as TestResult["status"],
+        duration_ms:     0,
+        steps_passed:    0,
+        steps_failed:    f.steps_failed,
+        error_message:   f.error_message,
+        screenshot_path: f.screenshot_path,
+      })),
+      // Passed scenarios: names only (per README: "通过的只显示名称")
+      ...passedResults.map(r => ({
+        scenario_id:     r.scenario_id,
+        scenario_name:   r.scenario_name,
+        status:          "passed" as TestResult["status"],
+        duration_ms:     r.duration_ms,
+        steps_passed:    r.steps_passed,
+        steps_failed:    0,
+      })),
+    ],
+    pages_tested:     [...pages],
     report_json_path: jsonPath,
     report_html_path: htmlPath,
   };

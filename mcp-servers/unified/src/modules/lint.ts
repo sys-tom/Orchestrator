@@ -363,9 +363,9 @@ export async function lintFiles(
   const remainingSlots = MAX_VIOLATIONS - cappedErrors.length;
   const cappedWarnings = warnings.slice(0, remainingSlots);
 
-  const shownViolations: Array<LintViolation | string> = [...cappedErrors, ...cappedWarnings];
-  if (errors.length   > MAX_ERRORS)     shownViolations.push(`+${errors.length   - MAX_ERRORS} more errors — fix shown errors first`);
-  if (warnings.length > remainingSlots) shownViolations.push(`+${warnings.length - remainingSlots} more warnings`);
+  const shownViolations: LintViolation[] = [...cappedErrors, ...cappedWarnings];
+  if (errors.length   > MAX_ERRORS)     shownViolations.push({ file: '', line: 0, col: 0, severity: 'error', message: `+${errors.length   - MAX_ERRORS} more errors — fix shown errors first`, rule: '', tool: 'summary' });
+  if (warnings.length > remainingSlots) shownViolations.push({ file: '', line: 0, col: 0, severity: 'warning', message: `+${warnings.length - remainingSlots} more warnings`, rule: '', tool: 'summary' });
 
   return {
     language:      lang,
